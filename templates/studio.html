@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Workspace — AI Content Studio (Marketing)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%234f46e5'/%3E%3Cstop offset='1' stop-color='%230d9488'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M16 7l2.2 6.8L25 16l-6.8 2.2L16 25l-2.2-6.8L7 16l6.8-2.2z' fill='white'/%3E%3C/svg%3E">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/styles.css') }}" rel="stylesheet">
+</head>
+<body>
+
+<div class="studio-shell d-flex">
+  <!-- Sidebar -->
+  <aside id="studioSidebar" class="studio-sidebar d-flex flex-column p-3">
+    <div class="d-flex align-items-center justify-content-between mb-4 px-1">
+      <a href="/" class="d-flex align-items-center gap-2 text-decoration-none text-dark fw-bold fs-6">
+        <span class="brand-mark"><i class="bi bi-stars"></i></span>
+        <span>AI Content Studio</span>
+      </a>
+      <button class="btn btn-sm btn-light d-lg-none" id="closeSidebarBtn" type="button" aria-label="Close sidebar">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+
+    <nav class="d-flex flex-column gap-1 mb-auto" aria-label="Studio navigation">
+      <button class="studio-nav-link active" data-view="create" type="button">
+        <i class="bi bi-magic"></i> Create Content
+      </button>
+      <button class="studio-nav-link" data-view="templates" type="button">
+        <i class="bi bi-file-earmark-text"></i> Templates
+      </button>
+      <button class="studio-nav-link" data-view="history" type="button">
+        <i class="bi bi-clock-history"></i> History
+        <span id="historyCountBadge" class="badge rounded-pill text-bg-light ms-auto text-dark">0</span>
+      </button>
+      <button class="studio-nav-link" data-view="voices" type="button">
+        <i class="bi bi-people"></i> Brand Voices
+      </button>
+    </nav>
+
+    <div class="pt-3 border-top mt-3">
+      <a href="/" class="studio-nav-link mb-2">
+        <i class="bi bi-house"></i> Landing Page
+      </a>
+      <button type="button" class="status-pill w-100" data-bs-toggle="modal" data-bs-target="#setupModal">
+        <span class="status-dot {{ 'connected' if api_configured else 'missing' }}" id="apiStatusDot"></span>
+        <span id="apiStatusText" class="text-truncate">
+          {{ 'Groq API Connected' if api_configured else 'API Key Missing' }}
+        </span>
+        <i class="bi bi-gear ms-auto text-muted"></i>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-grow-1 p-3 p-lg-4" style="min-width: 0;">
+    <!-- Mobile Top Bar -->
+    <div class="d-flex d-lg-none align-items-center justify-content-between mb-3 bg-white border rounded-3 p-2 px-3">
+      <button class="btn btn-sm btn-light border" id="openSidebarBtn" type="button">
+        <i class="bi bi-list fs-5"></i>
+      </button>
+      <span class="fw-bold">AI Content Studio</span>
+      <span class="status-dot {{ 'connected' if api_configured else 'missing' }}"></span>
+    </div>
+
+    {% if not api_configured %}
+    <div class="alert alert-warning border-warning-subtle d-flex flex-wrap align-items-center justify-content-between gap-2 rounded-3 mb-4" role="alert">
+      <div class="small">
+        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+        <strong>Groq API key not set yet.</strong> Copy <code>.env.example</code> to <code>.env</code> and add your free
+        <code>GROQ_API_KEY</code> to generate live AI copy — or click <strong>Try Sample Preview</strong> below to test the UI right away.
+      </div>
+      <button class="btn btn-sm btn-warning fw-semibold" data-bs-toggle="modal" data-bs-target="#setupModal">
+        Setup Guide
+      </button>
+    </div>
+    {% endif %}
+
+    <!-- Error Alert -->
+    <div id="errorAlert" class="alert alert-danger d-none rounded-3 mb-3" role="alert"></div>
+
+    <!-- ==================== VIEW: CREATE CONTENT ==================== -->
+    <section id="view-create" class="studio-view">
+      <div class="row g-4">
+        <!-- Left Column: Create Campaign -->
+        <div class="col-xl-6">
+          <div class="studio-card p-4 h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <div>
+                <h1 class="h4 fw-bold mb-0">Create Campaign</h1>
+                <p class="text-muted small mb-0">Configure inputs for the Prompt Template Engine</p>
+              </div>
+              <span class="badge rounded-pill text-bg-light border text-secondary">Project #9</span>
+            </div>
+
+            <form id="generateForm" novalidate>
+              <!-- Topic -->
+              <div class="mb-3">
+                <label for="topicInput" class="form-label fw-semibold small text-uppercase text-muted">Topic / Prompt</label>
+                <textarea id="topicInput" class="form-control" rows="3" placeholder="e.g., Launch of a smart eco-friendly water bottle for college students" required>Launch of a smart eco-friendly water bottle for college students</textarea>
+              </div>
+
+              <!-- Format Pills -->
+              <div class="mb-3">
+                <label class="form-label fw-semibold small text-uppercase text-muted d-block">Format</label>
+                <div class="d-flex flex-wrap gap-2" id="formatSelector" role="radiogroup" aria-label="Content format">
+                  <button type="button" class="option-chip" data-value="blog"><i class="bi bi-file-earmark-text me-1"></i>Blog Post</button>
+                  <button type="button" class="option-chip" data-value="tweet"><i class="bi bi-twitter-x me-1"></i>Tweet</button>
+                  <button type="button" class="option-chip active-format" data-value="ad_copy"><i class="bi bi-megaphone me-1"></i>Ad Copy</button>
+                  <button type="button" class="option-chip" data-value="email"><i class="bi bi-envelope me-1"></i>Email</button>
+                </div>
+              </div>
+
+              <!-- Tone Chips -->
+              <div class="mb-3">
+                <label class="form-label fw-semibold small text-uppercase text-muted d-block">Tone</label>
+                <div class="d-flex flex-wrap gap-2" id="toneSelector" role="radiogroup" aria-label="Writing tone">
+                  <button type="button" class="option-chip" data-value="professional">Professional</button>
+                  <button type="button" class="option-chip active-tone" data-value="persuasive">Persuasive</button>
+                  <button type="button" class="option-chip" data-value="witty">Witty</button>
+                  <button type="button" class="option-chip" data-value="casual">Casual</button>
+                </div>
+              </div>
+
+              <!-- Length Segmented Control -->
+              <div class="mb-3">
+                <label class="form-label fw-semibold small text-uppercase text-muted d-block">Length</label>
+                <div class="segmented-control" id="lengthSelector" role="radiogroup" aria-label="Content length">
+                  <button type="button" class="segmented-btn" data-value="short">Short</button>
+                  <button type="button" class="segmented-btn active" data-value="medium">Medium</button>
+                  <button type="button" class="segmented-btn" data-value="long">Long</button>
+                </div>
+              </div>
+
+              <!-- Optional Advanced Fields -->
+              <div class="accordion accordion-flush border rounded-3 mb-3" id="advancedAccordion">
+                <div class="accordion-item rounded-3 overflow-hidden">
+                  <h2 class="accordion-header">
+                    <button class="accordion-button collapsed py-2 small fw-semibold text-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#advancedFields">
+                      <i class="bi bi-sliders2 me-2"></i>Optional: Audience, Keywords, Brand Voice & Model
+                    </button>
+                  </h2>
+                  <div id="advancedFields" class="accordion-collapse collapse" data-bs-parent="#advancedAccordion">
+                    <div class="accordion-body pt-2 pb-3">
+                      <div class="row g-2">
+                        <div class="col-md-6">
+                          <label for="audienceInput" class="form-label small fw-medium mb-1">Target Audience</label>
+                          <input type="text" id="audienceInput" class="form-control form-control-sm" placeholder="e.g., College students">
+                        </div>
+                        <div class="col-md-6">
+                          <label for="keywordsInput" class="form-label small fw-medium mb-1">Keywords</label>
+                          <input type="text" id="keywordsInput" class="form-control form-control-sm" placeholder="e.g., eco-friendly, hydration">
+                        </div>
+                        <div class="col-md-6">
+                          <label for="voiceSelect" class="form-label small fw-medium mb-1">Brand Voice</label>
+                          <select id="voiceSelect" class="form-select form-select-sm">
+                            <option value="">None (Default)</option>
+                          </select>
+                        </div>
+                        <div class="col-md-6">
+                          <label for="modelSelect" class="form-label small fw-medium mb-1">Groq Model</label>
+                          <select id="modelSelect" class="form-select form-select-sm">
+                            {% for m in models %}
+                            <option value="{{ m.id }}" {% if m.id == default_model %}selected{% endif %}>{{ m.label }}</option>
+                            {% endfor %}
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Action Buttons -->
+              <div class="d-grid gap-2">
+                <button type="submit" id="generateBtn" class="btn btn-cs-primary py-2">
+                  <span id="generateSpinner" class="spinner-border spinner-border-sm me-2 d-none" role="status" aria-hidden="true"></span>
+                  <i class="bi bi-stars me-1" id="generateIcon"></i>
+                  <span id="generateBtnLabel">Generate Content</span>
+                </button>
+                <div class="d-flex gap-2">
+                  <button type="button" id="inspectPromptBtn" class="btn btn-cs-outline btn-sm flex-fill">
+                    <i class="bi bi-code-square me-1"></i> Inspect Prompt
+                  </button>
+                  <button type="button" id="samplePreviewBtn" class="btn btn-cs-outline btn-sm flex-fill">
+                    <i class="bi bi-eye me-1"></i> Try Sample Preview
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right Column: Live Preview -->
+        <div class="col-xl-6">
+          <div class="studio-card p-4 h-100 d-flex flex-column">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+              <div>
+                <h2 class="h4 fw-bold mb-0">Live Preview</h2>
+                <span id="previewMetaText" class="text-muted small">Ready to generate marketing copy</span>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <span id="wordCountBadge" class="stat-badge">0 words</span>
+                <span id="charCountBadge" class="stat-badge">0 chars</span>
+                <span id="readTimeBadge" class="stat-badge">0s read</span>
+              </div>
+            </div>
+
+            <div id="sampleNotice" class="alert alert-info py-2 px-3 small d-none mb-3">
+              <i class="bi bi-info-circle-fill me-1"></i>
+              <strong>Sample Preview Mode:</strong> Showing placeholder UI text because no live Groq call was run. Add <code>GROQ_API_KEY</code> in <code>.env</code> for real AI generation.
+            </div>
+
+            <div id="outputBox" class="preview-box flex-grow-1 mb-3">
+              <div class="preview-empty">
+                <i class="bi bi-stars fs-1 text-primary opacity-50 mb-2"></i>
+                <p class="fw-semibold text-dark mb-1">Your generated copy will appear here</p>
+                <p class="small mb-0">Choose your format, tone, and length on the left and click <strong>Generate Content</strong>.</p>
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" id="copyBtn" class="btn btn-cs-outline btn-sm px-3" disabled>
+                <i class="bi bi-clipboard me-1"></i> Copy
+              </button>
+              <button type="button" id="regenerateBtn" class="btn btn-cs-outline btn-sm px-3" disabled>
+                <i class="bi bi-arrow-clockwise me-1"></i> Regenerate
+              </button>
+              <button type="button" id="downloadBtn" class="btn btn-cs-outline btn-sm px-3" disabled>
+                <i class="bi bi-download me-1"></i> Download .txt
+              </button>
+              <span id="modelUsedBadge" class="ms-auto align-self-center text-muted small"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Generations Strip -->
+      <div class="mt-4">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <h3 class="h6 fw-bold mb-0">Recent Generations</h3>
+          <button type="button" class="btn btn-link btn-sm text-decoration-none p-0" data-jump-view="history">
+            View all <i class="bi bi-arrow-right"></i>
+          </button>
+        </div>
+        <div id="recentStrip" class="row g-3">
+          <div class="col-12">
+            <div class="studio-card p-3 text-center text-muted small">
+              No saved generations yet. Generated outputs will automatically appear here.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: TEMPLATES ==================== -->
+    <section id="view-templates" class="studio-view d-none">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+        <div>
+          <h1 class="h4 fw-bold mb-1">Marketing Templates</h1>
+          <p class="text-muted small mb-0">Pick a starter template to pre-fill the composer in one click.</p>
+        </div>
+      </div>
+      <div class="row g-4" id="templatesGrid">
+        {% for tpl in templates %}
+        <div class="col-md-6 col-xl-4">
+          <div class="studio-card p-4 h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge rounded-pill text-bg-light border text-primary">{{ tpl.category }}</span>
+              <span class="small text-muted text-capitalize">{{ tpl.content_type.replace('_', ' ') }} · {{ tpl.tone }}</span>
+            </div>
+            <h5 class="fw-bold mb-2">{{ tpl.title }}</h5>
+            <p class="text-secondary small flex-grow-1 mb-3">{{ tpl.topic }}</p>
+            <button type="button" class="btn btn-cs-outline btn-sm use-template-btn"
+              data-topic="{{ tpl.topic }}"
+              data-type="{{ tpl.content_type }}"
+              data-tone="{{ tpl.tone }}"
+              data-length="{{ tpl.length }}"
+              data-audience="{{ tpl.audience }}">
+              <i class="bi bi-magic me-1"></i> Use Template
+            </button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: HISTORY ==================== -->
+    <section id="view-history" class="studio-view d-none">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div>
+          <h1 class="h4 fw-bold mb-1">Generation History</h1>
+          <p class="text-muted small mb-0">Saved locally in your browser via <code>localStorage</code>.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" id="exportHistoryBtn" class="btn btn-cs-outline btn-sm">
+            <i class="bi bi-filetype-json me-1"></i> Export JSON
+          </button>
+          <button type="button" id="clearHistoryBtn" class="btn btn-outline-danger btn-sm">
+            <i class="bi bi-trash me-1"></i> Clear All
+          </button>
+        </div>
+      </div>
+
+      <div class="studio-card p-3 mb-4">
+        <div class="row g-2">
+          <div class="col-md-8">
+            <input type="search" id="historySearch" class="form-control form-control-sm" placeholder="Search topic or generated copy...">
+          </div>
+          <div class="col-md-4">
+            <select id="historyFilter" class="form-select form-select-sm">
+              <option value="all">All Formats</option>
+              <option value="blog">Blog Post</option>
+              <option value="tweet">Tweet</option>
+              <option value="ad_copy">Ad Copy</option>
+              <option value="email">Email</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="historyList" class="row g-3"></div>
+    </section>
+
+    <!-- ==================== VIEW: BRAND VOICES ==================== -->
+    <section id="view-voices" class="studio-view d-none">
+      <div class="mb-4">
+        <h1 class="h4 fw-bold mb-1">Brand Voices</h1>
+        <p class="text-muted small mb-0">Create reusable brand personality guidelines injected into the system prompt.</p>
+      </div>
+      <div class="row g-4">
+        <div class="col-lg-5">
+          <div class="studio-card p-4">
+            <h5 class="fw-bold mb-3">Add Brand Voice</h5>
+            <form id="voiceForm">
+              <div class="mb-3">
+                <label for="voiceName" class="form-label small fw-semibold">Voice Name</label>
+                <input type="text" id="voiceName" class="form-control" placeholder="e.g., Campus Eco Startup" required>
+              </div>
+              <div class="mb-3">
+                <label for="voiceDesc" class="form-label small fw-semibold">Guideline</label>
+                <textarea id="voiceDesc" class="form-control" rows="3" placeholder="e.g., Energetic, sustainability-first, relatable to Gen-Z students, avoids jargon." required></textarea>
+              </div>
+              <button type="submit" class="btn btn-cs-primary w-100">
+                <i class="bi bi-plus-lg me-1"></i> Save Voice
+              </button>
+            </form>
+          </div>
+        </div>
+        <div class="col-lg-7">
+          <div id="voicesList" class="d-flex flex-column gap-3"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Inspect Prompt Modal -->
+<div class="modal fade" id="promptModal" tabindex="-1" aria-labelledby="promptModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="promptModalLabel"><i class="bi bi-code-square me-2 text-primary"></i>Prompt Template Engine Output</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small text-muted mb-2">This exact structured prompt (<code>Role + Task + Tone + Word Limit + Topic</code>) is sent to Groq:</p>
+        <h6 class="small fw-bold text-uppercase text-muted">System Prompt</h6>
+        <pre id="modalSystemPrompt" class="prompt-code mb-3"></pre>
+        <h6 class="small fw-bold text-uppercase text-muted">User Prompt</h6>
+        <pre id="modalUserPrompt" class="prompt-code mb-0"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- API Setup Modal -->
+<div class="modal fade" id="setupModal" tabindex="-1" aria-labelledby="setupModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="setupModalLabel"><i class="bi bi-key me-2 text-primary"></i>Groq API Configuration</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body small">
+        <p><strong>Status:</strong>
+          {% if api_configured %}
+            <span class="badge text-bg-success">Connected</span>
+          {% else %}
+            <span class="badge text-bg-warning">Not Configured</span>
+          {% endif %}
+        </p>
+        <ol class="ps-3 mb-3">
+          <li>Get a free API key from <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>.</li>
+          <li>Copy <code>.env.example</code> to <code>.env</code> in the project root.</li>
+          <li>Set <code>GROQ_API_KEY=gsk_your_key_here</code>.</li>
+          <li>Restart Flask (<code>python app.py</code>). Never commit <code>.env</code> to GitHub!</li>
+        </ol>
+        <p class="text-muted mb-0">Without a key, you can still click <strong>Try Sample Preview</strong> to demonstrate the full interface and metrics.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+  <div id="appToast" class="toast align-items-center text-bg-dark border-0" role="status" aria-live="polite" aria-atomic="true">
+    <div class="d-flex">
+      <div class="toast-body" id="appToastBody">Copied to clipboard!</div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/studio.js') }}"></script>
+</body>
+</html>

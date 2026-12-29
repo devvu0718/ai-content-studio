@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Content Studio (Marketing) — Generate Copy at Scale</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%234f46e5'/%3E%3Cstop offset='1' stop-color='%230d9488'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M16 7l2.2 6.8L25 16l-6.8 2.2L16 25l-2.2-6.8L7 16l6.8-2.2z' fill='white'/%3E%3C/svg%3E">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/styles.css') }}" rel="stylesheet">
+</head>
+<body class="landing-body">
+
+  <!-- Top Navbar -->
+  <nav class="navbar navbar-expand-lg bg-white border-bottom sticky-top py-3">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-dark" href="/">
+        <span class="brand-mark"><i class="bi bi-stars"></i></span>
+        <span>AI Content Studio</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-3">
+          <li class="nav-item"><a class="nav-link fw-medium text-secondary" href="#features">Features</a></li>
+          <li class="nav-item"><a class="nav-link fw-medium text-secondary" href="#how-it-works">How It Works</a></li>
+          <li class="nav-item"><a class="nav-link fw-medium text-secondary" href="/studio#templates">Templates</a></li>
+        </ul>
+        <div class="d-flex align-items-center gap-2">
+          <a href="/studio" class="btn btn-cs-primary px-4 py-2">
+            Open Studio
+          </a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <div class="container">
+      <div class="row align-items-center g-5">
+        <div class="col-lg-6">
+          <span class="hero-eyebrow mb-3">
+            <i class="bi bi-lightning-charge-fill"></i> GenAI Internship Showcase · Project #9
+          </span>
+          <h1 class="hero-title mb-3">
+            Create Marketing Copy 10x Faster
+          </h1>
+          <p class="lead text-secondary mb-4">
+            Generate blogs, tweets, ad copy, and emails in any chosen tone at scale — built with
+            <strong>HTML5, Bootstrap 5, Python Flask,</strong> and the <strong>Groq API</strong>.
+          </p>
+          <div class="d-flex flex-wrap gap-3 mb-4">
+            <a href="/studio" class="btn btn-cs-primary btn-lg px-4">
+              Launch Studio <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+            <a href="/studio#templates" class="btn btn-cs-outline btn-lg px-4">
+              View Templates
+            </a>
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-4 text-muted small fw-medium">
+            <span><i class="bi bi-check-circle-fill text-success me-1"></i> Prompt Template Engine</span>
+            <span><i class="bi bi-check-circle-fill text-success me-1"></i> Tone & Length Control</span>
+            <span><i class="bi bi-check-circle-fill text-success me-1"></i> Local History & Export</span>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="hero-preview-card p-4">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <div class="d-flex align-items-center gap-2 fw-bold">
+                <span class="status-dot connected"></span>
+                <span>AI Content Generator</span>
+              </div>
+              <div class="btn-group btn-group-sm" role="group" aria-label="Preview tabs">
+                <span class="btn btn-light border fw-semibold">New Post</span>
+                <span class="btn btn-white border text-muted">History</span>
+              </div>
+            </div>
+
+            <div class="border rounded-3 px-3 py-2 bg-light text-secondary small mb-3">
+              Launch of a smart eco-friendly water bottle for college students
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <span class="stat-badge"><i class="bi bi-megaphone me-1 text-primary"></i> Ad Copy</span>
+              <span class="stat-badge"><i class="bi bi-bullseye me-1 text-success"></i> Persuasive · Medium</span>
+            </div>
+
+            <div class="border rounded-3 p-3 mb-3 bg-white">
+              <p class="fw-semibold mb-1 text-dark">Stay Hydrated, Stay Smart. 💧</p>
+              <p class="text-secondary small mb-0">
+                Meet the future of campus hydration. Our eco-friendly smart water bottle tracks daily intake,
+                keeps drinks ice-cold for 24 hours, and helps eliminate single-use plastics. Grab your student launch discount today!
+              </p>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between">
+              <span class="badge rounded-pill text-bg-light border text-secondary">
+                {% if api_configured %}
+                  <i class="bi bi-check-circle-fill text-success me-1"></i> Groq API Ready
+                {% else %}
+                  <i class="bi bi-info-circle-fill text-warning me-1"></i> Add GROQ_API_KEY in .env
+                {% endif %}
+              </span>
+              <a href="/studio" class="btn btn-sm btn-cs-outline px-3">
+                Try it live <i class="bi bi-arrow-up-right ms-1"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Feature Grid -->
+  <section id="features" class="py-5 bg-light border-top border-bottom">
+    <div class="container py-3">
+      <div class="text-center mb-5">
+        <h2 class="fw-bold mb-2">Four Marketing Channels, One Studio</h2>
+        <p class="text-secondary mb-0">Input your idea once and adapt it to every channel automatically.</p>
+      </div>
+      <div class="row g-4">
+        <div class="col-md-6 col-lg-3">
+          <div class="feature-card">
+            <div class="feature-icon mb-3" style="background:#eef2ff;color:#4f46e5;">
+              <i class="bi bi-file-earmark-richtext"></i>
+            </div>
+            <h5 class="fw-bold">Blog Posts</h5>
+            <p class="text-secondary small mb-0">Structured long-form drafts with headlines, hooks, bullet highlights, and closing CTAs.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="feature-card">
+            <div class="feature-icon mb-3" style="background:#e0f2fe;color:#0284c7;">
+              <i class="bi bi-twitter-x"></i>
+            </div>
+            <h5 class="fw-bold">Tweets</h5>
+            <p class="text-secondary small mb-0">Punchy, scroll-stopping posts tailored with hooks and relevant hashtags under 280 characters.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="feature-card">
+            <div class="feature-icon mb-3" style="background:#f3e8ff;color:#7e22ce;">
+              <i class="bi bi-megaphone"></i>
+            </div>
+            <h5 class="fw-bold">Ad Copy</h5>
+            <p class="text-secondary small mb-0">Conversion-focused promotional copy ready for Meta, Google, and campus campaign posters.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="feature-card">
+            <div class="feature-icon mb-3" style="background:#f0fdfa;color:#0d9488;">
+              <i class="bi bi-envelope-paper"></i>
+            </div>
+            <h5 class="fw-bold">Emails</h5>
+            <p class="text-secondary small mb-0">Complete outreach emails with subject lines, preview text, body paragraphs, and sign-offs.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section id="how-it-works" class="py-5">
+    <div class="container py-3">
+      <div class="text-center mb-5">
+        <h2 class="fw-bold mb-2">How It Works</h2>
+        <p class="text-secondary mb-0">Clean modular workflow powered by structured prompt engineering.</p>
+      </div>
+      <div class="row g-4">
+        <div class="col-md-4">
+          <div class="p-4 border rounded-4 h-100 bg-white">
+            <span class="step-badge mb-3">1</span>
+            <h5 class="fw-bold">Choose Inputs</h5>
+            <p class="text-secondary small mb-0">Enter your campaign topic, pick a format, tone, length, and optional audience or brand voice.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="p-4 border rounded-4 h-100 bg-white">
+            <span class="step-badge mb-3" style="background:#0d9488;">2</span>
+            <h5 class="fw-bold">Prompt Engine + Groq</h5>
+            <p class="text-secondary small mb-0">Python builds <code>Role + Task + Tone + Word Limit + Topic</code> and calls the Groq LLM securely via <code>.env</code>.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="p-4 border rounded-4 h-100 bg-white">
+            <span class="step-badge mb-3" style="background:#0f172a;">3</span>
+            <h5 class="fw-bold">Review, Copy & Save</h5>
+            <p class="text-secondary small mb-0">Inspect word/character metrics, copy in one click, download as <code>.txt</code>, or revisit in History.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="py-4 border-top bg-light">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
+      <span><strong>AI Content Studio (Marketing)</strong> · 3rd Year BCA GenAI Internship Project</span>
+      <span>HTML5 · Bootstrap 5 · Python Flask · Groq API</span>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
